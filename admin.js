@@ -1,4 +1,6 @@
-const form = document.getElementById("upload-form");
+
+   
+    const form = document.getElementById("upload-form");
 const list = document.getElementById("admin-list");
 
 const CLOUD_NAME = "w3ze5ezl";
@@ -25,8 +27,8 @@ form.addEventListener("submit", async (event) => {
     return;
   }
 
-  if (file.size > 100 * 1024 * 1024) {
-    status.textContent = "Video must be smaller than 100 MB.";
+  if (file.size > 500 * 1024 * 1024) {
+    status.textContent = "Video must be smaller than 500 MB.";
     return;
   }
 
