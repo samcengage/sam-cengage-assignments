@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin – SAM Cengage Assignments</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="admin-page">
+  <header class="topbar">
+    <a class="brand" href="index.html"><span class="brand-mark">S</span><span>SAM <b>CENGAGE</b><small>ADMIN PANEL</small></span></a>
+    <a class="nav-contact" href="index.html">View website</a>
+  </header>
+  <main class="admin-wrap">
+    <span class="eyebrow">CONTENT MANAGEMENT</span>
+    <h1>Upload assignment videos</h1>
+    <p class="admin-intro">Add a title and choose a video file to preview it on this device.</p>
+    <div class="notice"><b>Important:</b> This starter version stores video entries only in this browser. It does not upload videos to the internet or securely save them for all visitors. A hosting/storage service and admin login must be connected before public uploads go live.</div>
+    <form id="upload-form" class="upload-card">
+      <label for="video-title">Video title</label>
+      <input id="video-title" type="text" placeholder="e.g. Cengage Assignment 1 – Question 1" required>
+      <label for="video-file">Choose video file</label>
+      <input id="video-file" type="file" accept="video/*" required>
+      <button class="button primary" type="submit">Add video preview</button>
+    </form>
+    <h2>Your local video previews</h2>
+    <div id="admin-list" class="admin-list"><p class="muted">No videos added yet.</p></div>
+  </main>
+  <script src="admin.js"></script>
+</body>
+</html>
