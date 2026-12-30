@@ -1,3 +1,7 @@
+
+
+  
+    
 const SUPABASE_URL = "https://usruhjpcxacoqezbcull.supabase.co";
 const SUPABASE_KEY = "sb_publishable_vhcLThTm2b2i3Kmo6CCGfA_y_2baUpQ";
 
@@ -8,17 +12,18 @@ const db = window.supabase.createClient(
 
 // Current year
 const yearElement = document.getElementById("year");
+
 if (yearElement) {
   yearElement.textContent = new Date().getFullYear();
 }
 
-// Load published videos
+// Load videos
 async function loadVideos() {
-  const videoList = document.getElementById("video-list");
+  const videoGrid = document.getElementById("video-grid");
 
-  if (!videoList) return;
+  if (!videoGrid) return;
 
-  videoList.textContent = "Loading videos...";
+  videoGrid.textContent = "Loading videos...";
 
   const { data, error } = await db
     .from("videos")
@@ -26,21 +31,30 @@ async function loadVideos() {
     .order("created_at", { ascending: false });
 
   if (error) {
-    videoList.textContent = "Videos could not be loaded. Please try again.";
-    console.error(error);
+    console.error("Supabase error:", error);
+    videoGrid.textContent =
+      "Unable to load videos. Please try again later.";
     return;
   }
 
-  videoList.replaceChildren();
+  videoGrid.replaceChildren();
 
   if (!data || data.length === 0) {
-    videoList.textContent = "No videos available yet.";
+    const message = document.createElement("div");
+    message.className = "empty-state";
+    message.innerHTML = `
+      <div class="empty-icon">▶</div>
+      <h3>Videos will appear here</h3>
+      <p>We are adding assignment solution videos. Check back soon!</p>
+    `;
+
+    videoGrid.appendChild(message);
     return;
   }
 
   data.forEach((video) => {
-    const item = document.createElement("div");
-    item.className = "video-card";
+    const card = document.createElement("div");
+    card.className = "video-card";
 
     const heading = document.createElement("h3");
     heading.textContent = video.title;
@@ -48,11 +62,14 @@ async function loadVideos() {
     const player = document.createElement("video");
     player.controls = true;
     player.preload = "metadata";
+    player.playsInline = true;
     player.src = video.video_url;
     player.style.width = "100%";
 
-    item.append(heading, player);
-    videoList.appendChild(item);
+    card.appendChild(player);
+    card.appendChild(heading);
+
+    videoGrid.appendChild(card);
   });
 }
 
