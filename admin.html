@@ -1,25 +1,62 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SAM Cengage Video Upload</title>
+  <title>SAM Cengage Admin Panel</title>
   <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
 
-  <header class="topbar">
-    <a href="index.html" class="brand">
-      SAM CENGAGE ASSIGNMENTS
-    </a>
-    <a href="index.html">Home</a>
-  </header>
+<header class="topbar">
+  <a href="index.html" class="brand">
+    SAM CENGAGE ASSIGNMENTS
+  </a>
+  <a href="index.html">Home</a>
+</header>
 
-  <main class="admin-wrap">
+<main class="admin-wrap">
 
-    <h1>Upload Assignment Video</h1>
+  <h1>Admin Panel</h1>
+
+  <!-- LOGIN SECTION -->
+  <section id="login-section">
+    <h2>Admin Login</h2>
+
+    <form id="login-form">
+
+      <label for="admin-email">Email Address</label>
+      <input
+        id="admin-email"
+        type="email"
+        placeholder="Enter your email"
+        required
+      >
+
+      <label for="admin-password">Password</label>
+      <input
+        id="admin-password"
+        type="password"
+        placeholder="Enter password"
+        required
+      >
+
+      <button type="submit">Login</button>
+
+      <p id="login-status"></p>
+
+    </form>
+  </section>
+
+  <!-- UPLOAD SECTION -->
+  <section id="upload-section" hidden>
+
+    <h2>Upload Assignment Video</h2>
+
+    <button type="button" id="logout-button">
+      Logout
+    </button>
 
     <form id="upload-form">
 
@@ -40,8 +77,10 @@
       >
 
       <button type="submit">
-        Add video preview
+        Upload Video
       </button>
+
+      <p id="upload-status"></p>
 
     </form>
 
@@ -49,9 +88,12 @@
 
     <div id="admin-list"></div>
 
-  </main>
+  </section>
 
-  <script src="admin.js"></script>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="admin.js"></script>
 
 </body>
 </html>
