@@ -1,4 +1,5 @@
 
+
 const SUPABASE_URL = "https://usruhjpcxacoqezbcull.supabase.co";
 const SUPABASE_KEY = "sb_publishable_vhcLThTm2b2i3Kmo6CCGfA_y_2baUpQ";
 
@@ -21,57 +22,50 @@ async function loadVideo() {
 
   if (!videoId) {
     titleElement.textContent = "Video not found";
-    status.textContent = "No video ID was provided.";
+    status.textContent = "Video ID is missing.";
     return;
   }
 
   status.textContent = "Loading video...";
 
-  const { data, error } = await db
-    .from("videos")
-    .select("id, title, video_url, created_at")
-    .eq("id", videoId)
-    .maybeSingle();
+  try {
+    const { data, error } = await db
+      .from("videos")
+      .select("id, title, video_url")
+      .eq("id", videoId)
+      .maybeSingle();
 
-  if (error || !data) {
-    titleElement.textContent = "Video not found";
-    status.textContent = "Unable to find this video.";
-    return;
+    if (error) {
+      throw error;
+    }
+
+    if (!data) {
+      throw new Error("Video not found in database.");
+    }
+
+    titleElement.textContent = data.title;
+    description.textContent =
+      "Watch " + data.title + " on SAM Cengage Assignments.";
+
+    player.src = data.video_url;
+    player.load();
+
+    player.onerror = () => {
+      status.textContent =
+        "Video could not play. Please check the video URL.";
+    };
+
+    status.textContent = "";
+
+    document.title =
+      data.title + " | SAM Cengage Assignments";
+
+  } catch (error) {
+    console.error("Video loading error:", error);
+
+    titleElement.textContent = "Unable to load video";
+    status.textContent = error.message;
   }
-
-  titleElement.textContent = data.title;
-
-  player.src = data.video_url;
-
-  player.setAttribute("aria-label", data.title);
-
-  description.textContent =
-    "Watch " + data.title +
-    " on SAM Cengage Assignments.";
-
-  document.title = data.title + " | SAM Cengage Assignments";
-
-  status.textContent = "";
-
-  // Add basic social sharing information
-  const ogTitle = document.querySelector(
-    'meta[property="og:title"]'
-  );
-
-  if (ogTitle) {
-    ogTitle.setAttribute("content", data.title);
-  }
-
-  // Add canonical URL
-  let canonical = document.querySelector('link[rel="canonical"]');
-
-  if (!canonical) {
-    canonical = document.createElement("link");
-    canonical.rel = "canonical";
-    document.head.appendChild(canonical);
-  }
-
-  canonical.href = window.location.href;
 }
 
 loadVideo();
