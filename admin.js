@@ -98,7 +98,7 @@ async function loadVideos() {
     const heading = document.createElement("h3");
     const link = document.createElement("a");
 
-    heading.textContent = video.title;
+    heading.textContent = `${video.title} (${video.category || "Excel"})`;
     link.href = video.video_url;
     link.textContent = "Watch video";
     link.target = "_blank";
@@ -119,8 +119,9 @@ form.addEventListener("submit", async (event) => {
 
   const title = document.getElementById("video-title").value.trim();
   const file = document.getElementById("video-file").files[0];
+  const category = document.getElementById("video-category").value;
 
-  if (!title || !file) {
+  if (!title || !file || !category) {
     status.textContent = "Enter title and select a video.";
     return;
   }
@@ -161,7 +162,8 @@ form.addEventListener("submit", async (event) => {
       .insert([
         {
           title: title,
-          video_url: result.secure_url
+          video_url: result.secure_url,
+          category: category
         }
       ]);
 

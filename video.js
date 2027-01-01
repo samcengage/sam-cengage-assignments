@@ -31,7 +31,7 @@ async function loadVideo() {
   try {
     const { data, error } = await db
       .from("videos")
-      .select("id, title, video_url")
+      .select("id, title, video_url, category")
       .eq("id", videoId)
       .maybeSingle();
 
@@ -45,7 +45,7 @@ async function loadVideo() {
 
     titleElement.textContent = data.title;
     description.textContent =
-      "Watch " + data.title + " on SAM Cengage Assignments.";
+      (data.category || "Excel") + " assignment video — watch " + data.title + " on SAM Cengage Assignments.";
 
     player.src = data.video_url;
     player.load();
