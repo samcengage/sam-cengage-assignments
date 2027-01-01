@@ -5,23 +5,27 @@ const UPLOAD_PRESET = "sam_video_upload";
 const SUPABASE_URL = "https://usruhjpcxacoqezbcull.supabase.co";
 const SUPABASE_KEY = "sb_publishable_vhcLThTm2b2i3Kmo6CCGfA_y_2baUpQ";
 
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
 
-const loginForm = document.getElementById("login-form");
 const loginSection = document.getElementById("login-section");
 const uploadSection = document.getElementById("upload-section");
+const loginForm = document.getElementById("login-form");
 const loginStatus = document.getElementById("login-status");
-const form = document.getElementById("upload-form");
-const list = document.getElementById("admin-list");
-const status = document.getElementById("upload-status");
-const logoutButton = document.getElementById("logout-button");
-const categorySelect = document.getElementById("video-category");
-const moduleSelect = document.getElementById("video-module");
+const uploadForm = document.getElementById("upload-form");
+const uploadStatus = document.getElementById("upload-status");
+const adminList = document.getElementById("admin-list");
 
-function showLogin() {
-  loginSection.hidden = false;
-  uploadSection.hidden = true;
-}
+const thumbnailInput = document.getElementById("video-thumbnail");
+const thumbnailPreview = document.getElementById("thumbnail-preview");
+const categoryInput = document.getElementById("video-category");
+const moduleInput = document.getElementById("video-module");
+
+const CHUNK_SIZE = 6 * 1024 * 1024;
+const MAX_VIDEO_SIZE = 500 * 1024 * 1024;
+const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 
 function showAdmin() {
   loginSection.hidden = true;
@@ -29,282 +33,344 @@ function showAdmin() {
   loadVideos();
 }
 
-function updateModuleOptions() {
-  const category = categorySelect.value;
-  const isProject = category === "Capstone Projects";
-  const prefix = isProject ? "Project" : "Module";
+function showLogin() {
+  loginSection.hidden = false;
+  uploadSection.hidden = true;
+}
 
-  moduleSelect.replaceChildren();
+// Generate module/project options
+function updateModules() {
+  const category = categoryInput.value;
+  const label = category === "Capstone Projects"
+    ? "Project"
+    : "Module";
 
-  const placeholder = document.createElement("option");
-  placeholder.value = "";
-  placeholder.textContent = category
-    ? `Select ${isProject ? "project" : "module"}`
-    : "Select subject first";
-
-  moduleSelect.appendChild(placeholder);
+  moduleInput.innerHTML =
+    '<option value="">Select module</option>';
 
   for (let i = 1; i <= 30; i++) {
     const option = document.createElement("option");
-    option.value = `${prefix} ${i}`;
-    option.textContent = `${prefix} ${i}`;
-    moduleSelect.appendChild(option);
+    const number = String(i).padStart(2, "0");
+
+    option.value = `${label} ${number}`;
+    option.textContent = `${label} ${number}`;
+
+    moduleInput.appendChild(option);
   }
 }
 
-categorySelect.addEventListener("change", updateModuleOptions);
-updateModuleOptions();
+categoryInput.addEventListener("change", updateModules);
 
-loginForm.addEventListener("submit", async event => {
-  event.preventDefault();
+// Thumbnail preview
+thumbnailInput.addEventListener("change", () => {
+  const file = thumbnailInput.files[0];
 
-  loginStatus.textContent = "Logging in…";
+  if (!file) {
+    thumbnailPreview.hidden = true;
+    return;
+  }
 
-  const email = document.getElementById("admin-email").value.trim();
+  const allowedTypes = [
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+  ];
+
+  if (!allowedTypes.includes(file.type)) {
+    alert("Please select JPG, PNG or WebP image.");
+    thumbnailInput.value = "";
+    thumbnailPreview.hidden = true;
+    return;
+  }
+
+  if (file.size > MAX_IMAGE_SIZE) {
+    alert("Thumbnail must be smaller than 10 MB.");
+    thumbnailInput.value = "";
+    thumbnailPreview.hidden = true;
+    return;
+  }
+
+  thumbnailPreview.src = URL.createObjectURL(file);
+  thumbnailPreview.hidden = false;
+});
+
+// Admin login
+loginForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  loginStatus.textContent = "Logging in...";
+
+  const email = document.getElementById("admin-email").value;
   const password = document.getElementById("admin-password").value;
 
-  try {
-    const { error } = await db.auth.signInWithPassword({
-      email,
-      password
-    });
-
-    if (error) {
-      loginStatus.textContent = "Login failed: " + error.message;
-      return;
-    }
-
-    loginStatus.textContent = "";
-    showAdmin();
-
-  } catch (error) {
-    loginStatus.textContent = "Login error: " + error.message;
-  }
-});
-
-logoutButton.addEventListener("click", async () => {
-  const { error } = await db.auth.signOut();
-
-  if (error) {
-    status.textContent = error.message;
-    return;
-  }
-
-  showLogin();
-});
-
-async function checkLogin() {
-  const { data, error } = await db.auth.getSession();
-
-  if (error || !data.session) {
-    showLogin();
-  } else {
-    showAdmin();
-  }
-}
-
-checkLogin();
-
-async function loadVideos() {
-  list.textContent = "Loading videos…";
-
-  const { data, error } = await db.from("videos")
-    .select("id, title, video_url, thumbnail_url, category, series, module, created_at")
-    .order("created_at", { ascending: false });
-
-  if (error) {
-    list.textContent = "Could not load videos: " + error.message;
-    return;
-  }
-
-  list.replaceChildren();
-
-  if (!data?.length) {
-    list.textContent = "No videos uploaded yet.";
-    return;
-  }
-
-  data.forEach(video => {
-    const item = document.createElement("div");
-    item.className = "admin-item";
-
-    const details = document.createElement("div");
-
-    if (video.thumbnail_url) {
-      const thumbnail = document.createElement("img");
-      thumbnail.src = video.thumbnail_url;
-      thumbnail.alt = video.title || "Video thumbnail";
-      thumbnail.style.width = "150px";
-      thumbnail.style.height = "85px";
-      thumbnail.style.objectFit = "cover";
-      thumbnail.style.borderRadius = "8px";
-      details.appendChild(thumbnail);
-    }
-
-    const heading = document.createElement("strong");
-    heading.textContent = video.title || "Untitled video";
-
-    const meta = document.createElement("div");
-    meta.className = "muted";
-    meta.textContent = [
-      video.series,
-      video.category,
-      video.module
-    ].filter(Boolean).join(" · ");
-
-    details.append(heading, meta);
-
-    const link = document.createElement("a");
-    link.href = video.video_url;
-    link.textContent = "Watch ↗";
-    link.target = "_blank";
-    link.rel = "noopener";
-
-    item.append(details, link);
-    list.appendChild(item);
+  const { error } = await db.auth.signInWithPassword({
+    email,
+    password
   });
+
+  if (error) {
+    loginStatus.textContent = error.message;
+    return;
+  }
+
+  loginStatus.textContent = "Login successful!";
+  showAdmin();
+});
+
+// Logout
+document.getElementById("logout-button")
+  .addEventListener("click", async () => {
+    await db.auth.signOut();
+    showLogin();
+  });
+
+// Upload thumbnail to Cloudinary
+async function uploadThumbnail(file) {
+  const formData = new FormData();
+
+  formData.append("file", file);
+  formData.append("upload_preset", UPLOAD_PRESET);
+
+  const response = await fetch(
+    `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`,
+    {
+      method: "POST",
+      body: formData
+    }
+  );
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.error?.message || "Thumbnail upload failed.");
+  }
+
+  return result.secure_url;
 }
 
-const CHUNK_SIZE = 6 * 1024 * 1024;
-
-async function uploadVideoInChunks(file) {
+// Upload large video in chunks
+async function uploadVideo(file) {
   const uploadId = crypto.randomUUID();
-
-  const url = `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/video/upload`;
+  const totalSize = file.size;
 
   let start = 0;
   let result = null;
-  let chunkNumber = 0;
 
-  const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
+  while (start < totalSize) {
+    const end = Math.min(
+      start + CHUNK_SIZE,
+      totalSize
+    );
 
-  while (start < file.size) {
-    const end = Math.min(start + CHUNK_SIZE, file.size) - 1;
-    const chunk = file.slice(start, end + 1);
+    const chunk = file.slice(start, end);
+    const formData = new FormData();
 
-    const uploadData = new FormData();
+    formData.append("file", chunk);
+    formData.append("upload_preset", UPLOAD_PRESET);
 
-    uploadData.append("file", chunk, file.name);
-    uploadData.append("upload_preset", UPLOAD_PRESET);
-
-    chunkNumber++;
-
-    status.textContent = `Uploading part ${chunkNumber} of ${totalChunks}…`;
-
-    let response;
-
-    try {
-      response = await fetch(url, {
+    const response = await fetch(
+      `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/video/upload`,
+      {
         method: "POST",
         headers: {
           "X-Unique-Upload-Id": uploadId,
-          "Content-Range": `bytes ${start}-${end}/${file.size}`
+          "Content-Range": `bytes ${start}-${end - 1}/${totalSize}`
         },
-        body: uploadData
-      });
-    } catch (error) {
-      throw new Error(
-        `Connection failed at part ${chunkNumber}. Check your internet connection.`
-      );
-    }
+        body: formData
+      }
+    );
 
-    const data = await response.json();
+    result = await response.json();
 
     if (!response.ok) {
       throw new Error(
-        data.error?.message || `Cloudinary upload failed at part ${chunkNumber}.`
+        result.error?.message || "Video upload failed."
       );
     }
 
-    if (data.done === true || data.secure_url) {
-      result = data;
-    }
+    start = end;
 
-    start = end + 1;
+    const progress = Math.round(
+      (start / totalSize) * 100
+    );
+
+    uploadStatus.textContent =
+      `Uploading video: ${progress}%`;
   }
 
-  if (!result?.secure_url) {
-    throw new Error("Cloudinary did not confirm the completed video upload.");
-  }
-
-  return result;
+  return result.secure_url;
 }
 
-// AUTOMATIC THUMBNAIL GENERATOR
-function generateThumbnail(videoUrl) {
-  const videoWithoutExtension = videoUrl.replace(/\.[^/.]+$/, "");
-
-  return videoWithoutExtension.replace(
-    "/video/upload/",
-    "/video/upload/so_2/"
-  ) + ".jpg";
-}
-
-// VIDEO UPLOAD
-form.addEventListener("submit", async event => {
-  event.preventDefault();
+// Upload form
+uploadForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
 
   const title = document.getElementById("video-title").value.trim();
   const series = document.getElementById("video-series").value;
-  const category = categorySelect.value;
-  const module = moduleSelect.value;
+  const category = categoryInput.value;
+  const module = moduleInput.value;
   const description = document.getElementById("video-description").value.trim();
-  const file = document.getElementById("video-file").files[0];
 
-  if (!title || !series || !category || !module || !file) {
-    status.textContent = "Please complete all required fields.";
+  const thumbnailFile = thumbnailInput.files[0];
+  const videoFile = document.getElementById("video-file").files[0];
+
+  if (!thumbnailFile || !videoFile) {
+    uploadStatus.textContent =
+      "Please select both thumbnail and video.";
     return;
   }
 
-  if (!file.type.startsWith("video/")) {
-    status.textContent = "Please select a valid video file.";
+  if (videoFile.size > MAX_VIDEO_SIZE) {
+    uploadStatus.textContent =
+      "Video must be smaller than 500 MB.";
     return;
   }
 
-  const button = form.querySelector('button[type="submit"]');
+  if (thumbnailFile.size > MAX_IMAGE_SIZE) {
+    uploadStatus.textContent =
+      "Thumbnail must be smaller than 10 MB.";
+    return;
+  }
 
-  button.disabled = true;
-  button.textContent = "Uploading…";
+  if (!["image/jpeg", "image/png", "image/webp"].includes(thumbnailFile.type)) {
+    uploadStatus.textContent =
+      "Only JPG, PNG and WebP thumbnails are supported.";
+    return;
+  }
+
+  if (!videoFile.type.startsWith("video/")) {
+    uploadStatus.textContent =
+      "Please select a valid video file.";
+    return;
+  }
+
+  const { data: sessionData } = await db.auth.getSession();
+
+  if (!sessionData.session) {
+    uploadStatus.textContent =
+      "Please login again.";
+    showLogin();
+    return;
+  }
+
+  const submitButton = uploadForm.querySelector(
+    'button[type="submit"]'
+  );
+
+  submitButton.disabled = true;
 
   try {
-    status.textContent = "Starting video upload…";
+    uploadStatus.textContent = "Uploading thumbnail...";
 
-    const result = await uploadVideoInChunks(file);
+    const thumbnailUrl = await uploadThumbnail(thumbnailFile);
 
-    // Generate thumbnail automatically
-    const thumbnailUrl = generateThumbnail(result.secure_url);
+    uploadStatus.textContent = "Thumbnail uploaded. Starting video...";
 
-    status.textContent = "Video uploaded. Saving video and thumbnail…";
+    const videoUrl = await uploadVideo(videoFile);
 
-    const { error } = await db.from("videos").insert([{
-      title,
-      video_url: result.secure_url,
-      thumbnail_url: thumbnailUrl,
-      category,
-      series,
-      module,
-      description
-    }]);
+    uploadStatus.textContent = "Saving video information...";
+
+    const { error } = await db
+      .from("videos")
+      .insert([{
+        title,
+        video_url: videoUrl,
+        thumbnail_url: thumbnailUrl,
+        category,
+        series,
+        module,
+        description
+      }]);
 
     if (error) {
-      throw new Error(
-        "Cloudinary upload succeeded, but database save failed: " + error.message
-      );
+      throw error;
     }
 
-    status.textContent = "Success! Video and thumbnail saved.";
+    uploadStatus.textContent =
+      "Success! Video and thumbnail uploaded.";
 
-    form.reset();
-    updateModuleOptions();
+    uploadForm.reset();
+    thumbnailPreview.hidden = true;
+    moduleInput.innerHTML =
+      '<option value="">Select module</option>';
 
     await loadVideos();
 
   } catch (error) {
-    console.error("Upload error:", error);
-    status.textContent = "Upload error: " + error.message;
+    console.error(error);
+
+    uploadStatus.textContent =
+      "Upload issue: " + error.message;
 
   } finally {
-    button.disabled = false;
-    button.textContent = "Upload Video";
+    submitButton.disabled = false;
   }
 });
+
+// Load uploaded videos
+async function loadVideos() {
+  adminList.textContent = "Loading videos...";
+
+  const { data, error } = await db
+    .from("videos")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    adminList.textContent = error.message;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    adminList.textContent = "No videos uploaded yet.";
+    return;
+  }
+
+  adminList.innerHTML = data.map(video => `
+    <div class="admin-video-item">
+      ${video.thumbnail_url ? `
+        <img
+          src="${escapeHTML(video.thumbnail_url)}"
+          alt="Video thumbnail"
+          style="width:180px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;"
+        >
+      ` : ""}
+
+      <h3>${escapeHTML(video.title)}</h3>
+
+      <p>
+        ${escapeHTML(video.series || "")} |
+        ${escapeHTML(video.category || "")} |
+        ${escapeHTML(video.module || "")}
+      </p>
+
+      <a href="${escapeHTML(video.video_url)}" target="_blank" rel="noopener">
+        Watch Video ↗
+      </a>
+    </div>
+  `).join("");
+}
+
+// Escape database text before displaying HTML
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+// Check existing login session
+async function checkLogin() {
+  const { data } = await db.auth.getSession();
+
+  if (data.session) {
+    showAdmin();
+  } else {
+    showLogin();
+  }
+}
+
+checkLogin();
