@@ -1,108 +1,316 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SAM Cengage Admin Panel</title>
-  <link rel="stylesheet" href="style.css">
-</head>
+const CLOUD_NAME = "w3ze5ezl";
+const UPLOAD_PRESET = "sam_video_upload";
 
-<body>
+const SUPABASE_URL = "https://usruhjpcxacoqezbcull.supabase.co";
+const SUPABASE_KEY = "sb_publishable_vhcLThTm2b2i3Kmo6CCGfA_y_2baUpQ";
 
-<header class="topbar">
-  <a href="index.html" class="brand">
-    SAM CENGAGE ASSIGNMENTS
-  </a>
-  <a href="index.html">Home</a>
-</header>
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
 
-<main class="admin-wrap">
+// HTML elements
+const loginForm = document.getElementById("login-form");
+const loginSection = document.getElementById("login-section");
+const uploadSection = document.getElementById("upload-section");
+const loginStatus = document.getElementById("login-status");
 
-  <h1>Admin Panel</h1>
+const form = document.getElementById("upload-form");
+const list = document.getElementById("admin-list");
+const status = document.getElementById("upload-status");
+const logoutButton = document.getElementById("logout-button");
 
-  <!-- LOGIN SECTION -->
-  <section id="login-section">
-    <h2>Admin Login</h2>
+// Check HTML elements
+if (
+  !loginForm || !loginSection || !uploadSection ||
+  !form || !list || !status || !logoutButton
+) {
+  console.error("Admin HTML elements are missing.");
+}
 
-    <form id="login-form">
+// Show login
+function showLogin() {
+  loginSection.hidden = false;
+  uploadSection.hidden = true;
+}
 
-      <label for="admin-email">Email Address</label>
-      <input
-        id="admin-email"
-        type="email"
-        placeholder="Enter your email"
-        required
-      >
+// Show admin
+function showAdmin() {
+  loginSection.hidden = true;
+  uploadSection.hidden = false;
+  loadVideos();
+}
 
-      <label for="admin-password">Password</label>
-      <input
-        id="admin-password"
-        type="password"
-        placeholder="Enter password"
-        required
-      >
+// LOGIN
+loginForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
 
-      <button type="submit">Login</button>
+  loginStatus.textContent = "Logging in...";
 
-      <p id="login-status"></p>
+  const email = document.getElementById("admin-email").value.trim();
+  const password = document.getElementById("admin-password").value;
 
-    </form>
-  </section>
+  try {
+    const { error } = await db.auth.signInWithPassword({
+      email,
+      password
+    });
 
-  <!-- UPLOAD SECTION -->
-  <section id="upload-section" hidden>
+    if (error) {
+      loginStatus.textContent = "Login failed: " + error.message;
+      return;
+    }
 
-    <h2>Upload Assignment Video</h2>
+    loginStatus.textContent = "";
+    showAdmin();
 
-    <button type="button" id="logout-button">
-      Logout
-    </button>
+  } catch (error) {
+    loginStatus.textContent = "Login error: " + error.message;
+  }
+});
 
-    <form id="upload-form">
+// LOGOUT
+logoutButton.addEventListener("click", async () => {
+  const { error } = await db.auth.signOut();
 
-      <label for="video-title">Video title</label>
-      <input
-        id="video-title"
-        type="text"
-        placeholder="Enter video title"
-        required
-      >
+  if (error) {
+    status.textContent = error.message;
+    return;
+  }
 
-      <label for="video-category">Assignment category</label>
-      <select id="video-category" required>
-        <option value="Excel">Excel</option>
-        <option value="Word">Word</option>
-        <option value="PowerPoint">PowerPoint</option>
-        <option value="Access">Access</option>
-        <option value="Capstone Projects">Capstone Projects</option>
-      </select>
+  showLogin();
+});
 
-      <label for="video-file">Choose video file</label>
-      <input
-        id="video-file"
-        type="file"
-        accept="video/*"
-        required
-      >
+// CHECK EXISTING LOGIN
+async function checkLogin() {
+  const { data, error } = await db.auth.getSession();
 
-      <button type="submit">
-        Upload Video
-      </button>
+  if (error) {
+    showLogin();
+    return;
+  }
 
-      <p id="upload-status"></p>
+  if (data.session) {
+    showAdmin();
+  } else {
+    showLogin();
+  }
+}
 
-    </form>
+checkLogin();
 
-    <h2>Your uploaded videos</h2>
+// LOAD VIDEOS
+async function loadVideos() {
+  list.textContent = "Loading videos...";
 
-    <div id="admin-list"></div>
+  const { data, error } = await db
+    .from("videos")
+    .select("*")
+    .order("created_at", { ascending: false });
 
-  </section>
+  if (error) {
+    list.textContent = "Could not load videos: " + error.message;
+    return;
+  }
 
-</main>
+  list.replaceChildren();
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="admin.js"></script>
+  data.forEach((video) => {
+    const item = document.createElement("div");
+    const heading = document.createElement("h3");
+    const link = document.createElement("a");
 
-</body>
-</html>
+    heading.textContent =
+      `${video.title} (${video.category || "Excel"})`;
+
+    link.href = video.video_url;
+    link.textContent = "Watch video";
+    link.target = "_blank";
+    link.rel = "noopener";
+
+    item.append(heading, link);
+    list.appendChild(item);
+  });
+
+  if (data.length === 0) {
+    list.textContent = "No videos uploaded yet.";
+  }
+}
+
+// CHUNK SIZE: 6 MB
+const CHUNK_SIZE = 6 * 1024 * 1024;
+
+// CLOUDINARY LARGE VIDEO UPLOAD
+async function uploadVideoInChunks(file) {
+
+  const uploadId = crypto.randomUUID();
+
+  const url =
+    `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/video/upload`;
+
+  let start = 0;
+  let result = null;
+  let chunkNumber = 0;
+
+  const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
+
+  while (start < file.size) {
+
+    const end = Math.min(
+      start + CHUNK_SIZE,
+      file.size
+    ) - 1;
+
+    const chunk = file.slice(start, end + 1);
+
+    const uploadData = new FormData();
+
+    uploadData.append("file", chunk, file.name);
+    uploadData.append("upload_preset", UPLOAD_PRESET);
+
+    chunkNumber++;
+
+    status.textContent =
+      `Uploading part ${chunkNumber} of ${totalChunks}...`;
+
+    let response;
+
+    try {
+
+      response = await fetch(url, {
+        method: "POST",
+
+        headers: {
+          "X-Unique-Upload-Id": uploadId,
+          "Content-Range":
+            `bytes ${start}-${end}/${file.size}`
+        },
+
+        body: uploadData
+      });
+
+    } catch (error) {
+
+      throw new Error(
+        `Connection failed at part ${chunkNumber}. Check your internet connection.`
+      );
+
+    }
+
+    let data;
+
+    try {
+      data = await response.json();
+    } catch (error) {
+      throw new Error("Invalid response from Cloudinary.");
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        data.error?.message ||
+        `Cloudinary upload failed at part ${chunkNumber}.`
+      );
+    }
+
+    if (data.done === true) {
+      result = data;
+    }
+
+    start = end + 1;
+  }
+
+  if (!result || !result.secure_url) {
+    throw new Error(
+      "Cloudinary did not confirm the completed video upload."
+    );
+  }
+
+  return result;
+}
+
+// UPLOAD VIDEO
+form.addEventListener("submit", async (event) => {
+
+  event.preventDefault();
+
+  const title =
+    document.getElementById("video-title").value.trim();
+
+  const file =
+    document.getElementById("video-file").files[0];
+
+  const category =
+    document.getElementById("video-category").value;
+
+  if (!title || !file || !category) {
+    status.textContent =
+      "Please enter title and select video and category.";
+    return;
+  }
+
+  if (!file.type.startsWith("video/")) {
+    status.textContent = "Please select a valid video.";
+    return;
+  }
+
+  const button =
+    form.querySelector('button[type="submit"]');
+
+  button.disabled = true;
+  button.textContent = "Uploading...";
+
+  try {
+
+    status.textContent = "Starting video upload...";
+
+    const result = await uploadVideoInChunks(file);
+
+    status.textContent =
+      "Video uploaded! Saving to database...";
+
+    const { error } = await db
+      .from("videos")
+      .insert([
+        {
+          title: title,
+          video_url: result.secure_url,
+          category: category
+        }
+      ]);
+
+    if (error) {
+      throw new Error(
+        "Cloudinary upload successful, but database save failed: " +
+        error.message
+      );
+    }
+
+    status.textContent =
+      "Success! Video uploaded and published.";
+
+    form.reset();
+
+    await loadVideos();
+
+  } catch (error) {
+
+    console.error("Upload error:", error);
+
+    status.textContent =
+      "Upload error: " + error.message;
+
+  } finally {
+
+    button.disabled = false;
+    button.textContent = "Upload Video";
+
+  }
+
+});
+
+  
+    
+  
+ 
+     
+      
