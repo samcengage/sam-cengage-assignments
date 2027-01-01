@@ -1,70 +1,51 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SAM Cengage Admin Panel</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SAM Cengage | Admin Panel</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-
-  <main>
-    <section id="login-section">
+  <header class="topbar">
+    <a class="brand" href="index.html"><span class="brand-mark">S</span><span>SAM <b>CENGAGE</b><small>ADMINISTRATION</small></span></a>
+    <a class="nav-contact" href="index.html">View website ↗</a>
+  </header>
+  <main class="admin-wrap">
+    <section id="login-section" class="admin-panel">
+      <span class="eyebrow">PRIVATE CONTENT MANAGEMENT</span>
       <h1>Admin Login</h1>
-
+      <p class="admin-intro">Sign in to upload and manage assignment videos.</p>
       <form id="login-form">
-        <input id="admin-email" type="email" placeholder="Email" required>
-        <input id="admin-password" type="password" placeholder="Password" required>
-        <button type="submit">Login</button>
+        <label for="admin-email">Email</label>
+        <input id="admin-email" type="email" placeholder="Admin email" autocomplete="username" required>
+        <label for="admin-password">Password</label>
+        <input id="admin-password" type="password" placeholder="Password" autocomplete="current-password" required>
+        <button type="submit">Login to Admin Panel</button>
       </form>
-
-      <p id="login-status"></p>
+      <p id="login-status" class="admin-status" aria-live="polite"></p>
     </section>
 
     <section id="upload-section" hidden>
-      <h1>Content Management</h1>
-      <button id="logout-button" type="button">Logout</button>
-
-      <form id="upload-form">
-
-        <label>Video Title</label>
-        <input id="video-title" type="text" placeholder="Enter video title" required>
-
-        <label>Category</label>
-        <select id="video-category" required>
-          <option value="">Select Category</option>
-          <option value="Excel">Excel</option>
-          <option value="Word">Word</option>
-          <option value="PowerPoint">PowerPoint</option>
-          <option value="Access">Access</option>
-          <option value="Capstone Projects">Capstone Projects</option>
-        </select>
-
-        <label>Video Description</label>
-        <textarea
-          id="video-description"
-          placeholder="Write video description..."
-          rows="5"
-          required
-        ></textarea>
-
-        <label>Video File</label>
-        <input id="video-file" type="file" accept="video/*" required>
-
+      <div class="admin-top"><div><span class="eyebrow">CONTENT MANAGEMENT</span><h1>Upload Assignment Videos</h1><p class="admin-intro">Add a title, series, subject and module so visitors can find the video easily.</p></div><button id="logout-button" type="button">Logout</button></div>
+      <div class="notice">Large videos are uploaded to Cloudinary in chunks. Keep this page open until the upload finishes. If the Cloudinary upload succeeds but the database save fails, the video file may exist in Cloudinary but will not appear on the website.</div>
+      <form id="upload-form" class="admin-panel">
+        <div class="form-grid">
+          <div class="full"><label for="video-title">Video Title</label><input id="video-title" type="text" placeholder="e.g. Excel Module 03 – Calculating with Formulas" required maxlength="180"></div>
+          <div><label for="video-series">Book Series</label><select id="video-series" required><option value="">Select book series</option><option>Shelly Cashman Series</option><option>New Perspectives Series</option><option>Illustrated Series</option></select></div>
+          <div><label for="video-category">Subject / Category</label><select id="video-category" required><option value="">Select subject</option><option>Excel</option><option>Word</option><option>PowerPoint</option><option>Access</option><option>Capstone Projects</option></select></div>
+          <div class="full"><label for="video-module">Module / Project</label><select id="video-module" required><option value="">Select module</option></select></div>
+          <div class="full"><label for="video-description">Video Description</label><textarea id="video-description" placeholder="Describe what this video covers..." rows="4" maxlength="1200"></textarea></div>
+          <div class="full"><label for="video-file">Video File</label><input id="video-file" type="file" accept="video/*" required></div>
+        </div>
         <button type="submit">Upload Video</button>
+        <p id="upload-status" class="admin-status" aria-live="polite"></p>
       </form>
-
-      <p id="upload-status"></p>
-
       <h2>Your Uploaded Videos</h2>
-      <div id="admin-list"></div>
-
+      <div id="admin-list" class="admin-list">Loading videos…</div>
     </section>
   </main>
-
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="admin.js"></script>
-
 </body>
 </html>
